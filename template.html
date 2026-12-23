@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Folguedo: A Praça</title>
+<meta name="claude:search" content="Jogo soulslike em pixel art visto do alto, com mundo 3D e luz de verdade: a praça do folguedo, a rua das portas, a escolinha, o campinho e os túneis embaixo da vila. Exploração com atalhos e segredos, redes de descanso, alento que se perde ao cair, lembranças que contam a história e dois mestres para enfrentar. Joga-se no computador, com teclado e mouse, no controle (Xbox, PlayStation, Switch) ou no celular, com botões de toque.">
+<style>
+html,body{margin:0;height:100%;background:#0b0620;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;color:#fff3d6;font:16px/1.5 system-ui,sans-serif}
+#palco{position:fixed;inset:0;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;align-items:center;justify-content:center}
+#palco canvas{position:absolute;image-rendering:pixelated;touch-action:none}
+#palco #dedos{pointer-events:none;image-rendering:auto}
+#aviso{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+</style>
+</head>
+<body>
+<div id="palco"><canvas id="mundo" aria-label="Folguedo: A Praça, jogo de ação visto do alto"></canvas><canvas id="papel"></canvas></div>
+<div id="aviso">Este navegador não conseguiu ligar os gráficos 3D. Tente no Chrome, Edge ou Firefox, com a aceleração de vídeo ligada.</div>
+<script>
+'use strict';
+/*JS*/
+Game.init();
+</script>
+</body>
+</html>

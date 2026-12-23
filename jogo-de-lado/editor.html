@@ -1,0 +1,24 @@
+<div id="ed" hidden>
+  <header class="ed-top">
+    <button data-a="menu" title="Voltar ao menu do jogo">← Menu</button>
+    <label>Nome <input id="ed-name" maxlength="40" size="20"></label>
+    <label>Cenário <select id="ed-theme"><option value="jungle">Lagoa encantada</option><option value="city">Vila</option><option value="desert">Praia</option></select></label>
+    <label>Tamanho <input id="ed-w" type="number" min="24" max="600"> × <input id="ed-h" type="number" min="14" max="120"></label><button data-a="resize">Aplicar</button>
+    <span class="ed-sp"></span>
+    <label>Abrir <select id="ed-open"></select></label>
+    <button data-a="save" title="Salvar neste navegador (Ctrl+S)">Salvar</button>
+    <button data-a="del" title="Apagar do navegador o mapa com este nome">Apagar</button>
+    <button data-a="down">Baixar JSON</button><button data-a="up">Enviar JSON</button><input id="ed-file" type="file" accept=".json,application/json" hidden>
+    <button data-a="test" class="ed-go" title="Jogar desde o início da fase (T)">▶ Testar</button><button data-a="here" title="Testar começando no centro da tela (Y)">▶ Daqui</button>
+  </header>
+  <aside class="ed-side">
+    <div class="ed-tools" id="ed-tools"></div>
+    <label class="ed-size">Pincel <input id="ed-size" type="range" min="1" max="6" value="1"><output id="ed-sizeo">1</output></label>
+    <div class="ed-layers" id="ed-layers"></div>
+    <div class="ed-pal" id="ed-pal"></div>
+    <div class="ed-prop" id="ed-prop"></div>
+    <canvas id="ed-mini" title="Clique para navegar"></canvas>
+  </aside>
+  <main class="ed-main"><canvas id="ed-cv" tabindex="0"></canvas><div id="ed-toast" role="status"></div></main>
+  <footer class="ed-foot"><span id="ed-stat"></span><span>Roda: zoom · Espaço ou botão do meio: arrastar · Botão direito: apagar · Ctrl+Z / Ctrl+Y · Ctrl+C / X / V</span></footer>
+</div>

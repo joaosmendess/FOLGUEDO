@@ -113,7 +113,7 @@ const Sound = {
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running') { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => { }); } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try { this.ctx = new AC(); } catch (e) { return; }
+    try { let fino = false; try { fino = matchMedia('(pointer: coarse)').matches; } catch (e) { } this.ctx = new AC(fino ? { latencyHint: 'playback' } : undefined); } catch (e) { return; }
     const c = this.ctx, comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : .8; this.master.connect(comp); comp.connect(c.destination);
     this.sfx = c.createGain(); this.sfx.gain.value = .75; this.sfx.connect(this.master);
@@ -370,7 +370,7 @@ class Conjunto {
 }
 /** Sala: eco gerado, sem gravação */
 const Sala = (c, d = 2.4) => { const n = c.sampleRate * d | 0, B = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const D = B.getChannelData(k); let l = 0; for (let i = 0; i < n; i++) { const u = i / n; l += (Math.random() * 2 - 1 - l) * (.75 - u * .55); D[i] = l * Math.pow(1 - u, 2.6) * (i < 300 ? i / 300 : 1) * .16; } } return B; };
-const Banda = { B: null, async carrega(c) { if (this.vem) return this.vem; return this.vem = (async () => { const B = {}; await Promise.all(Object.entries(AMOSTRA).map(async ([k, [n, b]]) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); try { let q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }); const D = q.getChannelData(0); let a = 0, pk = 0; for (let z = 0; z < D.length; z++) pk = Math.max(pk, Math.abs(D[z])); const lim = pk * (n ? /^(vio|san|pif)/.test(k) ? .06 : .02 : .12); while (a < D.length && Math.abs(D[a]) < lim) a++; a = Math.max(0, a - 24); if (a > 20) { const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); q = z; } const id = k.split(':')[0]; (B[id] = B[id] || []).push([n, q]); } catch (e) { console.warn('amostra', k); } })); return this.B = B; })(); } };
+const Banda = { B: null, async carrega(c) { if (this.vem) return this.vem; return this.vem = (async () => { const B = {}; await Promise.all(Object.entries(AMOSTRA).map(async ([k, [n, b]]) => { await new Promise(r => setTimeout(r, 0)); const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); try { let q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }); const D = q.getChannelData(0); let a = 0, pk = 0; for (let z = 0; z < D.length; z++) pk = Math.max(pk, Math.abs(D[z])); const lim = pk * (n ? /^(vio|san|pif)/.test(k) ? .06 : .02 : .12); while (a < D.length && Math.abs(D[a]) < lim) a++; a = Math.max(0, a - 24); if (a > 20) { const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); q = z; } const id = k.split(':')[0]; (B[id] = B[id] || []).push([n, q]); } catch (e) { console.warn('amostra', k); } })); return this.B = B; })(); } };
 Object.assign(Music, {
   songs: TRILHA, cur: null,
   play(n) { if (!TRILHA[n]) n = { win2: 'win' }[n] || 'vila'; this.base = n; this.toca(n); },
@@ -378,7 +378,7 @@ Object.assign(Music, {
   toca(n, q) { const c = Sound.ctx; if (this.cur === n && this.C && !this.C.fim) { this.C.prox = null; return; } const ant = this.cur; this.cur = n; if (!c || !Banda.B) return; this.IR = this.IR || Sala(c); if (!this.C || this.C.fim) { this.C = new Conjunto(c, n, Sound.mus, c.currentTime + .08, Banda.B, this.IR); return; } const forte = /^(luta|capitao|boss|duelo|valsa|santo)$/.test(n); this.C.pede(n, q || (n === 'santo' ? 4 : forte ? 8 : 16), n !== 'capitao' && n === this.base && !/^(luta|capitao|tensa|descanso|triste|concessao)$/.test(ant || ''), forte && n !== 'santo'); },
   stop() { this.base = null; this.cur = null; const c = Sound.ctx; if (this.C && c) { const C = this.C, t = c.currentTime, g = C.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .9); this.C = null; setTimeout(() => { try { C.g.disconnect(); } catch (e) { } }, 3000); } },
   tick() {
-    const c = Sound.ctx; if (!c || c.state !== 'running') return; if (!Banda.B) { if (!Banda.vem) Banda.carrega(c); return; } if (this.cur && !this.C) { const n = this.cur; this.cur = null; this.toca(n); } const C = this.C; if (!C) return; const sp = C.sp; if (C.nx < c.currentTime - .05) { const f = Math.ceil((c.currentTime + .03 - C.nx) / sp); C.nx += f * sp; C.p += f; } if (Sound.muted) { while (C.nx < c.currentTime + .1) { C.nx += sp; C.p++; } } else if (!C.fim) C.ate(c.currentTime + .22);
+    const c = Sound.ctx; if (!c || c.state !== 'running') return; if (!Banda.B) { if (!Banda.vem) Banda.carrega(c); return; } if (this.cur && !this.C) { const n = this.cur; this.cur = null; this.toca(n); } const C = this.C; if (!C) return; const sp = C.sp; if (C.nx < c.currentTime - .05) { const f = Math.ceil((c.currentTime + .03 - C.nx) / sp); C.nx += f * sp; C.p += f; } if (Sound.muted) { while (C.nx < c.currentTime + .1) { C.nx += sp; C.p++; } } else if (!C.fim) C.ate(c.currentTime + .5);
     if (C.fim && c.currentTime > C.nx + .02) { C.fim = 0; const v = this.cur; this.cur = null; if (this.base && this.base !== v) { C.s = TRILHA[this.base]; C.nome = this.cur = this.base; C.off = C.p; C.ec.gain.value = C.s.ec * .9; } else { this.C = null; this.base = null; } }
   },
   /** Em que ponto da batida estamos, em quadros (0 a 30). Sem som, conta pelo relógio do jogo */
@@ -3616,7 +3616,7 @@ Cursor.liga();
 /* ---------- mouse ---------- */
 const Rato = {
   liga(pp) {
-    const pos = e => { const r = pp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, a = Game.rx === undefined ? 1 : Math.hypot((x - Game.rx) * r.width, (y - Game.ry) * r.height); Game.rx = x; Game.ry = y; if (a > 2) { Game.ratoT = Game.t; if (/touch|pen/.test(e.pointerType)) Input.modo = 'toque'; else if (/pad|toque/.test(Input.modo) || a > 10) Input.modo = 'rato'; } }, sobre = () => (Game.hits || []).find(q => inBox(Game.rx * VW, Game.ry * VH, q)), noMenu = () => Game.state === 'jogo' && Praca.menu && !Praca.dlg;
+    const pos = e => { const r = pp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, a = Game.rx === undefined ? 1 : Math.hypot((x - Game.rx) * r.width, (y - Game.ry) * r.height); Game.rx = x; Game.ry = y; if (a > 2) { Game.ratoT = Game.t; if (/touch|pen/.test(e.pointerType)) Input.modo = 'toque'; else if (Input.modo === 'pad') { if ((Game.rAc = (Game.rAc || 0) + a) > 40) { Input.modo = 'rato'; Game.rAc = 0; } } else if (Input.modo === 'toque' || a > 10) Input.modo = 'rato'; } }, sobre = () => (Game.hits || []).find(q => inBox(Game.rx * VW, Game.ry * VH, q)), noMenu = () => Game.state === 'jogo' && Praca.menu && !Praca.dlg;
     pp.addEventListener('pointermove', e => {
       pos(e); if (noMenu()) { const q = sobre(), M = Praca.menu; if (q && !q.l && M.k !== 'armas' && M.i !== q.i) { M.i = q.i; M.mexe = 12; Sound.play('menu'); } return; }
       if (Game.state !== 'jogo') { const q = sobre(); if (q && Game.menu !== q.i) { Game.menu = q.i; Sound.play('menu'); } }
@@ -4225,7 +4225,7 @@ const Opcoes = {
   prova(k) { if (k === 'tremor') { this.bal = .4; Sound.play('stomp'); } else if (k === 'efeitos') Sound.play('sword'); else Sound.play('menu'); },
   usa(i) {
     const q = this.itens()[i]; if (!q) return; if (this.pag === 'teclas') { if (i === 11) return this.sai(); if (i === 10) { Opc.d.teclas = { ...Opc.base }; Opc.teclas(); Opc.grava(); Sound.play('ok'); return this.diz('TECLAS DE FÁBRICA'); } Sound.play('ok'); Game.ouve = q[1]; this.diz(''); return; }
-    const n = q[0], roda = (k, L, p) => { Opc.d[k] = L[(L.indexOf(Opc.d[k] ?? p) + 1) % L.length]; Opc.grava(); }; if (i < 3) return; Sound.play('ok'); if (n === 'DESEMPENHO') { roda('desemp', ['auto', 'bonito', 'leve'], 'auto'); Folga.n = 0; this.diz({ auto: 'O JOGO MEDE E ALIVIA QUANDO PRECISA', bonito: 'TUDO LIGADO', leve: 'SOMBRAS E LUZES MAIS SIMPLES' }[Opc.d.desemp]); } if (n === 'BOTÕES') { roda('dedo', [0, 1, 2], 1); Toque.arruma(); } if (n === 'CONTROLE') { roda('ctl', ['souls', 'acao'], 'souls'); Pad.aplica(); this.diz(Pad.jeito() === 'souls' ? 'GOLPE EM CIMA (RB), ROLAR NO B' : 'GOLPE NO X, ROLAR NO A'); } if (n === 'CLARÕES') { Opc.d.suave = Opc.d.suave ? 0 : 1; Opc.grava(); } if (n === 'TELA CHEIA') { const nao = () => this.diz('AQUI O NAVEGADOR NÃO DEIXA. TENTE F11'); try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(nao); } catch (e) { nao(); } } if (n === 'MINIMAPA') { Opc.d.mini = Opc.d.mini ? 0 : 1; Opc.grava(); } if (n === 'TECLAS') { this.pag = 'teclas'; this.i = Game.menu = 0; } if (n === 'VOLTAR') this.sai();
+    const n = q[0], roda = (k, L, p) => { Opc.d[k] = L[(L.indexOf(Opc.d[k] ?? p) + 1) % L.length]; Opc.grava(); }; if (i < 3) return; Sound.play('ok'); if (n === 'DESEMPENHO') { roda('desemp', ['auto', 'bonito', 'leve'], 'auto'); Folga.n = 0; Store.set('folga', 0); this.diz({ auto: 'O JOGO MEDE E ALIVIA QUANDO PRECISA', bonito: 'TUDO LIGADO', leve: 'SOMBRAS E LUZES MAIS SIMPLES' }[Opc.d.desemp]); } if (n === 'BOTÕES') { roda('dedo', [0, 1, 2], 1); Toque.arruma(); } if (n === 'CONTROLE') { roda('ctl', ['souls', 'acao'], 'souls'); Pad.aplica(); this.diz(Pad.jeito() === 'souls' ? 'GOLPE EM CIMA (RB), ROLAR NO B' : 'GOLPE NO X, ROLAR NO A'); } if (n === 'CLARÕES') { Opc.d.suave = Opc.d.suave ? 0 : 1; Opc.grava(); } if (n === 'TELA CHEIA') { const nao = () => this.diz('AQUI O NAVEGADOR NÃO DEIXA. TENTE F11'); try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(nao); } catch (e) { nao(); } } if (n === 'MINIMAPA') { Opc.d.mini = Opc.d.mini ? 0 : 1; Opc.grava(); } if (n === 'TECLAS') { this.pag = 'teclas'; this.i = Game.menu = 0; } if (n === 'VOLTAR') this.sai();
   },
   /** Barra com o mouse: o valor vai para onde ele aponta */
   arrasta(i = this.arr) { const q = this.itens()[i]; if (this.pag !== 'geral' || !q || typeof q[2] !== 'number') return; const B = this.barra(i), v = clamp(Math.round((Game.rx * VW - B.x) / B.w / q[2]) * q[2], 0, 1); if (v !== Opc.d[q[1]]) { Opc.d[q[1]] = v; if (Sound.muted) Sound.toggle(); Opc.grava(); this.prova(q[1]); } },
@@ -4279,7 +4279,7 @@ const Som2 = {
 }
 /* ---------- tremor, clarão e controle que vibra ---------- */
 { const V = { treme: Praca.treme, luz: Praca.luz, item: Gente3.prototype.item, pinta: Cena3.pinta };
-  Praca.treme = function (k) { const q = Opc.d.tremor; if (Input.modo === 'toque' && q > 0 && k > .1 && navigator.vibrate) try { navigator.vibrate(Math.min(45, k * 130 * q | 0)); } catch (e) { } if (Input.modo === 'pad' && q > 0 && k > .05) try { for (const g of navigator.getGamepads()) if (g && g.connected && g.vibrationActuator) { const r = g.vibrationActuator.playEffect('dual-rumble', { duration: 60 + k * 420, strongMagnitude: Math.min(1, k * 2.2 * q), weakMagnitude: Math.min(1, k * 1.4 * q) }); if (r && r.catch) r.catch(() => { }); break; } } catch (e) { } if (q > 0) V.treme.call(this, k * q); };
+  Praca.treme = function (k) { const q = Opc.d.tremor; if (Input.modo === 'toque' && q > 0 && k > .1 && navigator.vibrate) try { navigator.vibrate(Math.min(45, k * 130 * q | 0)); } catch (e) { } if (Input.modo === 'pad' && q > 0 && k > .05) try { for (const g of [...navigator.getGamepads()].sort((a, b) => (b && b.index === Pad.i) - (a && a.index === Pad.i))) if (g && g.connected && g.vibrationActuator) { const r = g.vibrationActuator.playEffect('dual-rumble', { duration: 60 + k * 420, strongMagnitude: Math.min(1, k * 2.2 * q), weakMagnitude: Math.min(1, k * 1.4 * q) }); if (r && r.catch) r.catch(() => { }); break; } } catch (e) { } if (q > 0) V.treme.call(this, k * q); };
   Praca.luz = function (x, y, z, r, c, i, d) { V.luz.call(this, x, y, z, r, c, Opc.d.suave && d < .6 ? i * .4 : i, d); };
   Gente3.prototype.item = function () { const i = V.item.call(this); if (Opc.d.suave && i.fl) i.fl = .16; return i; };
   Cena3.pinta = function (...a) { const f = this.flash; if (Opc.d.suave) this.flash = Math.min(f, .16); V.pinta.apply(this, a); this.flash = f; };
@@ -4304,7 +4304,7 @@ const Cofre = {
 const Grava = {
   B: null, u: {}, em: null, oco: 0,
   async carrega(c) {
-    if (this.vem) return this.vem; const abre = async (b, corte) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }), D = q.getChannelData(0); let pk = 0, a = 0; for (const v of D) pk = Math.max(pk, Math.abs(v)); while (a < D.length && Math.abs(D[a]) < pk * corte) a++; a = Math.max(0, a - 50); if (a < 20) return q; const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); return z; };
+    if (this.vem) return this.vem; const abre = async (b, corte) => { await new Promise(r => setTimeout(r, 0)); const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }), D = q.getChannelData(0); let pk = 0, a = 0; for (const v of D) pk = Math.max(pk, Math.abs(v)); while (a < D.length && Math.abs(D[a]) < pk * corte) a++; a = Math.max(0, a - 50); if (a < 20) return q; const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); return z; };
     return this.vem = (async () => { const B = {}; await Promise.all(Object.entries(GRAVADO).map(async ([k, L]) => { try { B[k] = await Promise.all(L.map(b => abre(b, .025))); } catch (e) { console.warn('som', k); } })); this.B = B; const T = {}; for (const k in BATIDA2) try { T[k] = await Promise.all(BATIDA2[k].map(b => abre(b, .1))); } catch (e) { console.warn('batida', k); } this.T = T; return B; })();
   },
   /** toca um som do grupo k, nunca o mesmo duas vezes seguidas */
@@ -4353,7 +4353,7 @@ const Grava = {
   };
   for (const k in N) Sound.lib[k] = function (...a) { if (!Grava.B) { const f = V[k] || V[{ solta: 'bip', soltaChefe: 'gate', caldo: 'rescue' }[k]]; return f && f.apply(this, a); } return N[k].apply(this, a); };
   /* carrega na primeira tecla; o eco segue a zona */
-  const un = Sound.unlock; Sound.unlock = function () { un.call(this); if (this.ctx && !Grava.vem) Grava.carrega(this.ctx); };
+  const un = Sound.unlock; Sound.unlock = function () { un.call(this); if (this.ctx && !Grava.vem && !Grava.pede) { Grava.pede = 1; setTimeout(() => Grava.carrega(this.ctx), 1500); } };
   const sp = Som2.passo; Som2.passo = function () { sp.call(this); if (Game.t % 10 === 0) Grava.eco(); };
 }
 /* ---------- quem faz o barulho, e de onde ---------- */
@@ -4637,7 +4637,7 @@ const Pad = {
 /* ---------- leitura de tudo junto ---------- */
 Input.cru = {};
 Input.poll = function () {
-  const now = Pad.le(); if (Pad.vivo) { if (this.modo !== 'pad') { this.modo = 'pad'; Pad.aplica(); } Sound.ctx && Sound.unlock(); }
+  const now = Pad.le(); if (Pad.vivo) { if (this.modo !== 'pad') { this.modo = 'pad'; Pad.aplica(); } Game.rAc = 0; if (Object.keys(now).some(k => !this.cru[k])) Sound.unlock(); }
   const lt = this.latch; for (const k in this.keys) now[this.map[k]] = 1; Toque.le(now); for (const k in lt) now[k] = 1; this.eixo = this.modo === 'pad' ? Input.eixoP : Toque.eixo; this.latch = {}; this.press = {};
   for (const k in now) if (!this.cru[k] || lt[k]) this.press[k] = 1; this.cru = now; this.held = Toque.corre ? { ...now, dash: 1 } : now;
   // segurar a direção num menu continua andando
@@ -4665,6 +4665,8 @@ Input.poll = function () {
   Game.escolhe = function (s) { if (s === 'VOLTAR' && this.state === 'capa') { Sound.play('menu'); this.porOnde = this.apaga = 0; this.menu = 0; return; } V.es.call(this, s); if (this.state === 'jogo') Toque.tela(); };
   Game.passo = function () { V.passo.call(this); if (this.state === 'capa' && Input.press.pause && (this.apaga || this.porOnde)) { Sound.play('menu'); this.apaga = this.porOnde = 0; this.menu = 0; Input.press = {}; } };
 }
+/* ---------- som: o navegador só deixa tocar depois de um clique ou tecla ---------- */
+{ const pt = Game.pinta; Game.pinta = function () { pt.call(this); const c = Sound.ctx; if (this.state !== 'capa' || Input.modo !== 'pad' || Sound.muted || !c || c.state === 'running') return; const h = this.h; h.setTransform(this.k, 0, 0, this.k, 0, 0); Font.draw(h, 'CLIQUE NA TELA OU APERTE UMA TECLA PARA LIGAR O SOM', VW / 2, 6, '#ffd45e', { align: 'c' }); }; }
 Pad.aplica();
 
 /* =====================================================================
@@ -4742,7 +4744,7 @@ Arte.ic2 = function (h, n, x, y, s) { const i = FOLHAS.icN.indexOf(n), m = this.
   Game.resize = function () {
     const P = document.getElementById('palco'), cs = getComputedStyle(P); Toque.sa = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
     if (!Toque.tem()) { V.rz.call(this); for (const c of [this.cv, this.pp]) c.style.left = c.style.top = ''; } else {
-      const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, pe = H > W, [sT] = Toque.sa, s = Math.min(W / LW, H / LH), w = Math.round(LW * s), h = Math.round(LH * s), x = Math.round((W - w) / 2), y = pe ? Math.round(clamp((H - h - 360) / 2, sT, H * .12)) : Math.round((H - h) / 2), e = Math.min(d, 3), k = Math.max(2, Math.ceil(w * e / VW - .35)); this.cv.width = Math.round(w * e); this.cv.height = Math.round(h * e); this.pp.width = VW * k; this.pp.height = VH * k; this.k = k; for (const c of [this.cv, this.pp]) Object.assign(c.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); Toque.R = { x, y, w, h };
+      const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, pe = H > W, [sT] = Toque.sa, s = Math.min(W / LW, H / LH), w = Math.round(LW * s), h = Math.round(LH * s), x = Math.round((W - w) / 2), y = pe ? Math.round(clamp((H - h - 360) / 2, sT, H * .12)) : Math.round((H - h) / 2), e = Math.min(d, 2), k = Math.max(2, Math.ceil(w * e / VW - .35)); this.cv.width = Math.round(w * e); this.cv.height = Math.round(h * e); this.pp.width = VW * k; this.pp.height = VH * k; this.k = k; for (const c of [this.cv, this.pp]) Object.assign(c.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); Toque.R = { x, y, w, h };
     }
     this.pp.style.imageRendering = Toque.tem() ? 'auto' : ''; Toque.arruma();
   };
@@ -4752,10 +4754,10 @@ Arte.ic2 = function (h, n, x, y, s) { const i = FOLHAS.icN.indexOf(n), m = this.
 }
 /* ---------- desempenho: mede e alivia sozinho ---------- */
 const Folga = {
-  n: 0, t: 0, ult: 0,
+  n: (() => { const q = Store.get('folga', null); if (typeof q === 'number') return q; try { return matchMedia('(pointer: coarse)').matches ? 1 : 0; } catch (e) { return 0; } })(), t: 0, ult: 0,
   nivel() { const q = Opc.d.desemp; return q === 'bonito' ? 0 : q === 'leve' ? 2 : this.n; },
   /** Média de 2 s abaixo do bom, duas vezes seguidas, desce um nível */
-  passo(dt) { Cena3.poupa = this.nivel(); if (Game.state !== 'jogo' || (Game.jobs && Game.jobs.length) || document.hidden || dt > 400) { this.t = this.q = 0; return; } this.t += dt; this.q = (this.q || 0) + 1; if (this.t < 2000) return; const f = this.q * 1000 / this.t; this.t = this.q = 0; this.fps = f; if (Opc.d.desemp && Opc.d.desemp !== 'auto') return; const ruim = this.n === 0 ? f < 51 : this.n === 1 ? f < 38 : false; this.r = ruim ? (this.r || 0) + 1 : 0; if (this.r >= 2) { this.r = 0; this.n++; } },
+  passo(dt) { Cena3.poupa = this.nivel(); if (Game.state !== 'jogo' || (Game.jobs && Game.jobs.length) || document.hidden || dt > 400) { this.t = this.q = 0; return; } this.t += dt; this.q = (this.q || 0) + 1; if (this.t < 2000) return; const f = this.q * 1000 / this.t; this.t = this.q = 0; this.fps = f; if (Opc.d.desemp && Opc.d.desemp !== 'auto') return; const ruim = this.n === 0 ? f < 51 : this.n === 1 ? f < 38 : false; this.r = ruim ? (this.r || 0) + 1 : 0; if (this.r >= 2) { this.r = 0; this.n++; Store.set('folga', this.n); } },
   /** No nível leve, no máximo 30 quadros por segundo desenhados; a luta continua a 60 passos */
   pula(t) { if (this.nivel() < 2 || Game.state !== 'jogo') return false; if (t - this.ult < 29) return true; this.ult = t; return false; }
 };

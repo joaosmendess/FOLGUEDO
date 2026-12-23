@@ -45,7 +45,7 @@ Cursor.liga();
 /* ---------- mouse ---------- */
 const Rato = {
   liga(pp) {
-    const pos = e => { const r = pp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, a = Game.rx === undefined ? 1 : Math.hypot((x - Game.rx) * r.width, (y - Game.ry) * r.height); Game.rx = x; Game.ry = y; if (a > 2) { Game.ratoT = Game.t; if (/touch|pen/.test(e.pointerType)) Input.modo = 'toque'; else if (/pad|toque/.test(Input.modo) || a > 10) Input.modo = 'rato'; } }, sobre = () => (Game.hits || []).find(q => inBox(Game.rx * VW, Game.ry * VH, q)), noMenu = () => Game.state === 'jogo' && Praca.menu && !Praca.dlg;
+    const pos = e => { const r = pp.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, a = Game.rx === undefined ? 1 : Math.hypot((x - Game.rx) * r.width, (y - Game.ry) * r.height); Game.rx = x; Game.ry = y; if (a > 2) { Game.ratoT = Game.t; if (/touch|pen/.test(e.pointerType)) Input.modo = 'toque'; else if (Input.modo === 'pad') { if ((Game.rAc = (Game.rAc || 0) + a) > 40) { Input.modo = 'rato'; Game.rAc = 0; } } else if (Input.modo === 'toque' || a > 10) Input.modo = 'rato'; } }, sobre = () => (Game.hits || []).find(q => inBox(Game.rx * VW, Game.ry * VH, q)), noMenu = () => Game.state === 'jogo' && Praca.menu && !Praca.dlg;
     pp.addEventListener('pointermove', e => {
       pos(e); if (noMenu()) { const q = sobre(), M = Praca.menu; if (q && !q.l && M.k !== 'armas' && M.i !== q.i) { M.i = q.i; M.mexe = 12; Sound.play('menu'); } return; }
       if (Game.state !== 'jogo') { const q = sobre(); if (q && Game.menu !== q.i) { Game.menu = q.i; Sound.play('menu'); } }

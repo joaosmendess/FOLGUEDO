@@ -6,7 +6,7 @@ const Sound = {
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running') { const r = this.ctx.resume(); if (r && r.catch) r.catch(() => { }); } return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try { this.ctx = new AC(); } catch (e) { return; }
+    try { let fino = false; try { fino = matchMedia('(pointer: coarse)').matches; } catch (e) { } this.ctx = new AC(fino ? { latencyHint: 'playback' } : undefined); } catch (e) { return; }
     const c = this.ctx, comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6;
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : .8; this.master.connect(comp); comp.connect(c.destination);
     this.sfx = c.createGain(); this.sfx.gain.value = .75; this.sfx.connect(this.master);

@@ -73,7 +73,7 @@ Arte.ic2 = function (h, n, x, y, s) { const i = FOLHAS.icN.indexOf(n), m = this.
   Game.resize = function () {
     const P = document.getElementById('palco'), cs = getComputedStyle(P); Toque.sa = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0);
     if (!Toque.tem()) { V.rz.call(this); for (const c of [this.cv, this.pp]) c.style.left = c.style.top = ''; } else {
-      const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, pe = H > W, [sT] = Toque.sa, s = Math.min(W / LW, H / LH), w = Math.round(LW * s), h = Math.round(LH * s), x = Math.round((W - w) / 2), y = pe ? Math.round(clamp((H - h - 360) / 2, sT, H * .12)) : Math.round((H - h) / 2), e = Math.min(d, 3), k = Math.max(2, Math.ceil(w * e / VW - .35)); this.cv.width = Math.round(w * e); this.cv.height = Math.round(h * e); this.pp.width = VW * k; this.pp.height = VH * k; this.k = k; for (const c of [this.cv, this.pp]) Object.assign(c.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); Toque.R = { x, y, w, h };
+      const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, pe = H > W, [sT] = Toque.sa, s = Math.min(W / LW, H / LH), w = Math.round(LW * s), h = Math.round(LH * s), x = Math.round((W - w) / 2), y = pe ? Math.round(clamp((H - h - 360) / 2, sT, H * .12)) : Math.round((H - h) / 2), e = Math.min(d, 2), k = Math.max(2, Math.ceil(w * e / VW - .35)); this.cv.width = Math.round(w * e); this.cv.height = Math.round(h * e); this.pp.width = VW * k; this.pp.height = VH * k; this.k = k; for (const c of [this.cv, this.pp]) Object.assign(c.style, { width: w + 'px', height: h + 'px', left: x + 'px', top: y + 'px' }); Toque.R = { x, y, w, h };
     }
     this.pp.style.imageRendering = Toque.tem() ? 'auto' : ''; Toque.arruma();
   };
@@ -83,10 +83,10 @@ Arte.ic2 = function (h, n, x, y, s) { const i = FOLHAS.icN.indexOf(n), m = this.
 }
 /* ---------- desempenho: mede e alivia sozinho ---------- */
 const Folga = {
-  n: 0, t: 0, ult: 0,
+  n: (() => { const q = Store.get('folga', null); if (typeof q === 'number') return q; try { return matchMedia('(pointer: coarse)').matches ? 1 : 0; } catch (e) { return 0; } })(), t: 0, ult: 0,
   nivel() { const q = Opc.d.desemp; return q === 'bonito' ? 0 : q === 'leve' ? 2 : this.n; },
   /** Média de 2 s abaixo do bom, duas vezes seguidas, desce um nível */
-  passo(dt) { Cena3.poupa = this.nivel(); if (Game.state !== 'jogo' || (Game.jobs && Game.jobs.length) || document.hidden || dt > 400) { this.t = this.q = 0; return; } this.t += dt; this.q = (this.q || 0) + 1; if (this.t < 2000) return; const f = this.q * 1000 / this.t; this.t = this.q = 0; this.fps = f; if (Opc.d.desemp && Opc.d.desemp !== 'auto') return; const ruim = this.n === 0 ? f < 51 : this.n === 1 ? f < 38 : false; this.r = ruim ? (this.r || 0) + 1 : 0; if (this.r >= 2) { this.r = 0; this.n++; } },
+  passo(dt) { Cena3.poupa = this.nivel(); if (Game.state !== 'jogo' || (Game.jobs && Game.jobs.length) || document.hidden || dt > 400) { this.t = this.q = 0; return; } this.t += dt; this.q = (this.q || 0) + 1; if (this.t < 2000) return; const f = this.q * 1000 / this.t; this.t = this.q = 0; this.fps = f; if (Opc.d.desemp && Opc.d.desemp !== 'auto') return; const ruim = this.n === 0 ? f < 51 : this.n === 1 ? f < 38 : false; this.r = ruim ? (this.r || 0) + 1 : 0; if (this.r >= 2) { this.r = 0; this.n++; Store.set('folga', this.n); } },
   /** No nível leve, no máximo 30 quadros por segundo desenhados; a luta continua a 60 passos */
   pula(t) { if (this.nivel() < 2 || Game.state !== 'jogo') return false; if (t - this.ult < 29) return true; this.ult = t; return false; }
 };

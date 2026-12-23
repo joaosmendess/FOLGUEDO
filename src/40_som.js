@@ -5,7 +5,7 @@
 const Grava = {
   B: null, u: {}, em: null, oco: 0,
   async carrega(c) {
-    if (this.vem) return this.vem; const abre = async (b, corte) => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }), D = q.getChannelData(0); let pk = 0, a = 0; for (const v of D) pk = Math.max(pk, Math.abs(v)); while (a < D.length && Math.abs(D[a]) < pk * corte) a++; a = Math.max(0, a - 50); if (a < 20) return q; const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); return z; };
+    if (this.vem) return this.vem; const abre = async (b, corte) => { await new Promise(r => setTimeout(r, 0)); const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); const q = await new Promise((ok, no) => { const p = c.decodeAudioData(u.buffer, ok, no); p && p.catch && p.catch(no); }), D = q.getChannelData(0); let pk = 0, a = 0; for (const v of D) pk = Math.max(pk, Math.abs(v)); while (a < D.length && Math.abs(D[a]) < pk * corte) a++; a = Math.max(0, a - 50); if (a < 20) return q; const z = c.createBuffer(1, D.length - a, q.sampleRate); z.copyToChannel(D.subarray(a), 0); return z; };
     return this.vem = (async () => { const B = {}; await Promise.all(Object.entries(GRAVADO).map(async ([k, L]) => { try { B[k] = await Promise.all(L.map(b => abre(b, .025))); } catch (e) { console.warn('som', k); } })); this.B = B; const T = {}; for (const k in BATIDA2) try { T[k] = await Promise.all(BATIDA2[k].map(b => abre(b, .1))); } catch (e) { console.warn('batida', k); } this.T = T; return B; })();
   },
   /** toca um som do grupo k, nunca o mesmo duas vezes seguidas */
@@ -54,7 +54,7 @@ const Grava = {
   };
   for (const k in N) Sound.lib[k] = function (...a) { if (!Grava.B) { const f = V[k] || V[{ solta: 'bip', soltaChefe: 'gate', caldo: 'rescue' }[k]]; return f && f.apply(this, a); } return N[k].apply(this, a); };
   /* carrega na primeira tecla; o eco segue a zona */
-  const un = Sound.unlock; Sound.unlock = function () { un.call(this); if (this.ctx && !Grava.vem) Grava.carrega(this.ctx); };
+  const un = Sound.unlock; Sound.unlock = function () { un.call(this); if (this.ctx && !Grava.vem && !Grava.pede) { Grava.pede = 1; setTimeout(() => Grava.carrega(this.ctx), 1500); } };
   const sp = Som2.passo; Som2.passo = function () { sp.call(this); if (Game.t % 10 === 0) Grava.eco(); };
 }
 /* ---------- quem faz o barulho, e de onde ---------- */

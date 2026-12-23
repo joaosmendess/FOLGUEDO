@@ -62,7 +62,7 @@ const Pad = {
 /* ---------- leitura de tudo junto ---------- */
 Input.cru = {};
 Input.poll = function () {
-  const now = Pad.le(); if (Pad.vivo) { if (this.modo !== 'pad') { this.modo = 'pad'; Pad.aplica(); } Sound.ctx && Sound.unlock(); }
+  const now = Pad.le(); if (Pad.vivo) { if (this.modo !== 'pad') { this.modo = 'pad'; Pad.aplica(); } Game.rAc = 0; if (Object.keys(now).some(k => !this.cru[k])) Sound.unlock(); }
   const lt = this.latch; for (const k in this.keys) now[this.map[k]] = 1; Toque.le(now); for (const k in lt) now[k] = 1; this.eixo = this.modo === 'pad' ? Input.eixoP : Toque.eixo; this.latch = {}; this.press = {};
   for (const k in now) if (!this.cru[k] || lt[k]) this.press[k] = 1; this.cru = now; this.held = Toque.corre ? { ...now, dash: 1 } : now;
   // segurar a direção num menu continua andando
@@ -90,4 +90,6 @@ Input.poll = function () {
   Game.escolhe = function (s) { if (s === 'VOLTAR' && this.state === 'capa') { Sound.play('menu'); this.porOnde = this.apaga = 0; this.menu = 0; return; } V.es.call(this, s); if (this.state === 'jogo') Toque.tela(); };
   Game.passo = function () { V.passo.call(this); if (this.state === 'capa' && Input.press.pause && (this.apaga || this.porOnde)) { Sound.play('menu'); this.apaga = this.porOnde = 0; this.menu = 0; Input.press = {}; } };
 }
+/* ---------- som: o navegador só deixa tocar depois de um clique ou tecla ---------- */
+{ const pt = Game.pinta; Game.pinta = function () { pt.call(this); const c = Sound.ctx; if (this.state !== 'capa' || Input.modo !== 'pad' || Sound.muted || !c || c.state === 'running') return; const h = this.h; h.setTransform(this.k, 0, 0, this.k, 0, 0); Font.draw(h, 'CLIQUE NA TELA OU APERTE UMA TECLA PARA LIGAR O SOM', VW / 2, 6, '#ffd45e', { align: 'c' }); }; }
 Pad.aplica();

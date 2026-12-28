@@ -1,6 +1,8 @@
 # FOLGUEDO
 
-A browser game set in the Brazilian backlands, with its own WebGL2 engine, real-time combat, weapons and magic — all in vanilla JavaScript, in a single HTML file. No install, no build step: just open it and play.
+A browser game set in the Brazilian backlands, with its own WebGL2 engine, real-time combat, weapons and magic — all in vanilla JavaScript, no dependencies. Source modules in `src/` are bundled into a single HTML file by `build.py`.
+
+**Play it:** https://folguedo.vercel.app
 
 > Portuguese documentation: [LEIA-ME.md](LEIA-ME.md)
 
@@ -10,27 +12,28 @@ A browser game set in the Brazilian backlands, with its own WebGL2 engine, real-
 - Combat with weapons and magic, and character animations
 - Open world with terrain, vegetation and buildings from the Brazilian sertao
 - Physics and collision handled in the engine itself
-- Everything in one file: `folguedo.html` (HTML + CSS + JavaScript, no dependencies)
+- Zero dependencies: the playable game is a single generated HTML file
 
 ## Tech stack
 
-- Vanilla JavaScript (single file)
+- Vanilla JavaScript (source modules in `src/`)
 - WebGL2 for rendering
 - HTML5 / CSS3 for the interface
+- Python build script (`build.py`) that bundles everything into one HTML file
 
 ## Getting started
 
-No prerequisites and nothing to install. Clone the repository and open the game file in a modern browser:
+No prerequisites and nothing to install: open https://folguedo.vercel.app in a modern browser, or clone the repository and open `folguedo-praca.html` directly:
 
 ```bash
 git clone https://github.com/joaosmendess/FOLGUEDO.git
 ```
 
-Then open `folguedo.html` in your browser (double-click it, or serve the folder with any static file server).
-
 ## Project structure
 
 ```text
-folguedo.html   The whole game: engine, world, combat and UI
-LEIA-ME.md      Full documentation in Portuguese
+src/                  Game source modules (engine, world, combat, UI)
+build.py              Bundles src/ into a single HTML file
+folguedo-praca.html   Generated single-file build of the game
+LEIA-ME.md            Full documentation in Portuguese
 ```
